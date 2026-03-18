@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rust Decision Trees — Cheatbook</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --card: #191d28;
+    --border: #252b3b;
+    --rust: #e8673a;
+    --rust2: #f0884d;
+    --cyan: #4ecdc4;
+    --yellow: #f7d060;
+    --green: #6bcb77;
+    --purple: #a78bfa;
+    --pink: #f472b6;
+    --blue: #60a5fa;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --dim: #94a3b8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 3rem 2rem 2rem;
+    text-align: center;
+    position: relative;
+    border-bottom: 1px solid var(--border);
+  }
+  header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(232,103,58,.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .logo { font-family: 'Syne', sans-serif; font-size: .75rem; font-weight: 600; letter-spacing: .3em; color: var(--rust); text-transform: uppercase; margin-bottom: .75rem; }
+  h1 { font-family: 'Syne', sans-serif; font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; line-height: 1.1; }
+  h1 span { color: var(--rust); }
+  .sub { color: var(--muted); font-size: .8rem; margin-top: .75rem; letter-spacing: .05em; }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex; flex-wrap: wrap; gap: .5rem;
+    justify-content: center;
+    padding: 1.5rem 1.5rem 0;
+    position: sticky; top: 0; z-index: 50;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1rem;
+  }
+  .tab {
+    padding: .45rem 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem;
+    cursor: pointer;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .tab:hover { border-color: var(--rust); color: var(--rust2); }
+  .tab.active { background: var(--rust); border-color: var(--rust); color: #fff; font-weight: 700; }
+
+  /* ── SECTIONS ── */
+  .section { display: none; padding: 2rem 1.5rem; max-width: 1400px; margin: 0 auto; }
+  .section.active { display: block; }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem; font-weight: 800;
+    margin-bottom: 1.5rem;
+    display: flex; align-items: center; gap: .75rem;
+  }
+  .section-title .icon { font-size: 1.5rem; }
+  .section-desc { color: var(--dim); font-size: .78rem; margin-bottom: 2rem; line-height: 1.7; max-width: 700px; }
+
+  /* ── TREE GRID ── */
+  .tree-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.25rem;
+  }
+
+  /* ── TREE CARD ── */
+  .tree {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color .2s, transform .2s;
+  }
+  .tree:hover { border-color: var(--rust); transform: translateY(-2px); }
+
+  .tree-header {
+    padding: .85rem 1.1rem;
+    display: flex; align-items: center; gap: .6rem;
+    border-bottom: 1px solid var(--border);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: .9rem;
+  }
+  .tree-header .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  .tree-body { padding: 1rem 1.1rem; }
+
+  /* ── DECISION NODE ── */
+  .q { /* question */
+    display: flex; align-items: flex-start; gap: .5rem;
+    color: var(--yellow);
+    font-size: .75rem; font-weight: 500;
+    margin-bottom: .4rem;
+    line-height: 1.5;
+  }
+  .q::before { content: '?'; background: var(--yellow); color: var(--bg); border-radius: 4px; padding: 0 4px; font-size: .65rem; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+
+  .branch {
+    margin-left: .85rem;
+    border-left: 2px solid var(--border);
+    padding-left: .85rem;
+    margin-bottom: .5rem;
+  }
+
+  .cond { /* Yes / No label */
+    font-size: .65rem;
+    color: var(--muted);
+    margin-bottom: .2rem;
+    display: flex; align-items: center; gap: .3rem;
+  }
+  .cond.yes::before { content: '→ YES'; color: var(--green); font-weight: 700; }
+  .cond.no::before  { content: '→ NO';  color: var(--pink);  font-weight: 700; }
+  .cond.maybe::before { content: '→ OR'; color: var(--blue); font-weight: 700; }
+
+  /* type tag */
+  .tag {
+    display: inline-flex; align-items: center; gap: .3rem;
+    padding: .18rem .55rem;
+    border-radius: 5px;
+    font-size: .7rem; font-weight: 700;
+    letter-spacing: .03em;
+    margin: .15rem .15rem .15rem 0;
+    cursor: default;
+  }
+  .tag.rust  { background: rgba(232,103,58,.18); color: var(--rust2); border: 1px solid rgba(232,103,58,.3); }
+  .tag.cyan  { background: rgba(78,205,196,.15); color: var(--cyan);  border: 1px solid rgba(78,205,196,.25); }
+  .tag.green { background: rgba(107,203,119,.15); color: var(--green); border: 1px solid rgba(107,203,119,.25); }
+  .tag.purple{ background: rgba(167,139,250,.15); color: var(--purple);border: 1px solid rgba(167,139,250,.25); }
+  .tag.yellow{ background: rgba(247,208,96,.15);  color: var(--yellow);border: 1px solid rgba(247,208,96,.25); }
+  .tag.pink  { background: rgba(244,114,182,.15); color: var(--pink);  border: 1px solid rgba(244,114,182,.25); }
+  .tag.blue  { background: rgba(96,165,250,.15);  color: var(--blue);  border: 1px solid rgba(96,165,250,.25); }
+
+  .note {
+    font-size: .67rem; color: var(--muted); line-height: 1.5;
+    margin-top: .2rem;
+    font-style: italic;
+  }
+  .note strong { color: var(--dim); font-style: normal; }
+
+  /* code snippet */
+  .code {
+    background: rgba(0,0,0,.4);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: .5rem .75rem;
+    font-size: .68rem;
+    color: var(--cyan);
+    margin-top: .4rem;
+    line-height: 1.7;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .kw  { color: var(--purple); }
+  .ty  { color: var(--rust2); }
+  .cm  { color: var(--muted); font-style: italic; }
+  .st  { color: var(--green); }
+  .nb  { color: var(--yellow); }
+
+  /* wide card */
+  .tree.wide { grid-column: 1 / -1; }
+
+  /* rule separator */
+  .rule { border-top: 1px solid var(--border); margin: .75rem 0; }
+
+  /* verdict box */
+  .verdict {
+    background: rgba(232,103,58,.08);
+    border: 1px solid rgba(232,103,58,.25);
+    border-radius: 8px;
+    padding: .6rem .85rem;
+    margin-top: .5rem;
+    font-size: .72rem;
+    color: var(--rust2);
+    line-height: 1.6;
+  }
+  .verdict .label { font-weight: 700; color: var(--rust); margin-bottom: .2rem; }
+
+  /* summary table */
+  table { width: 100%; border-collapse: collapse; font-size: .72rem; margin-top: .5rem; }
+  th { color: var(--muted); font-weight: 500; text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--border); }
+  td { padding: .45rem .6rem; border-bottom: 1px solid rgba(37,43,59,.5); vertical-align: top; line-height: 1.5; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+  td:first-child { color: var(--cyan); font-weight: 700; white-space: nowrap; }
+
+  footer { text-align: center; padding: 2rem; color: var(--muted); font-size: .68rem; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🦀 Rust Reference</div>
+  <h1>Decision Tree <span>Cheatbook</span></h1>
+  <p class="sub">Choose the right type · Pass values correctly · Manage lifetimes · Handle errors</p>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="show('types')">🗂 Variable Types</button>
+  <button class="tab" onclick="show('smart')">📦 Smart Pointers</button>
+  <button class="tab" onclick="show('pass')">🔄 Passing Values</button>
+  <button class="tab" onclick="show('lifetime')">⏳ Lifetimes</button>
+  <button class="tab" onclick="show('error')">⚠️ Error Handling</button>
+  <button class="tab" onclick="show('collections')">🗃 Collections</button>
+  <button class="tab" onclick="show('concurrency')">⚡ Concurrency</button>
+  <button class="tab" onclick="show('ref')">📋 Quick Ref</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  SECTION 1 — VARIABLE TYPES                           -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="types" class="section active">
+  <div class="section-title"><span class="icon">🗂</span> How to Choose a Variable Type</div>
+  <p class="section-desc">Start at the top of each tree and follow the branches. Each leaf gives you the recommended type and a micro-example.</p>
+
+  <div class="tree-grid">
+
+    <!-- SCALAR / PRIMITIVE -->
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--cyan)"></div>Scalar / Primitive</div>
+      <div class="tree-body">
+        <div class="q">Is the value a whole number?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <div class="q">Can it be negative?</div>
+          <div class="branch">
+            <div class="cond yes"></div>
+            <span class="tag rust">i8</span><span class="tag rust">i16</span><span class="tag rust">i32 ✦</span><span class="tag rust">i64</span><span class="tag rust">i128</span>
+            <div class="note">Default integer: <strong>i32</strong>. Use <strong>i64</strong> for large counters, timestamps.</div>
+          </div>
+          <div class="branch">
+            <div class="cond no"></div>
+            <span class="tag green">u8</span><span class="tag green">u16</span><span class="tag green">u32</span><span class="tag green">u64</span><span class="tag green">usize ✦</span>
+            <div class="note"><strong>usize</strong> for indices/lengths. <strong>u8</strong> for bytes/pixel data.</div>
+          </div>
+        </div>
+        <div class="q">Is it a floating-point number?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag purple">f32</span><span class="tag purple">f64 ✦</span>
+          <div class="note">Default: <strong>f64</strong>. Use <strong>f32</strong> only for GPU/SIMD perf.</div>
+        </div>
+        <div class="q">Is it true/false?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag yellow">bool</span>
+        </div>
+        <div class="q">Is it a single Unicode character?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag pink">char</span>
+          <div class="note">4 bytes. Not a byte — use <strong>u8</strong> for raw bytes.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STRING TYPES -->
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--green)"></div>String Types</div>
+      <div class="tree-body">
+        <div class="q">Do you need to own and mutate the string?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag rust">String</span>
+          <div class="note">Heap-allocated, growable. Created via <strong>String::from()</strong> or <strong>.to_string()</strong>.</div>
+          <div class="code"><span class="kw">let mut</span> s = <span class="ty">String</span>::from(<span class="st">"hello"</span>);
+s.push_str(<span class="st">" world"</span>);</div>
+        </div>
+        <div class="branch">
+          <div class="cond no"></div>
+          <div class="q">Is the string a compile-time literal / borrowed view?</div>
+          <div class="branch">
+            <div class="cond yes"></div>
+            <span class="tag cyan">&str</span>
+            <div class="note">String slice. Use for function params, literals, and when you just read.</div>
+          </div>
+        </div>
+        <div class="q">Need a small, stack-friendly, fast string?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag yellow">SmolStr</span><span class="tag yellow">CompactString</span>
+          <div class="note">Inline strings ≤23 bytes on stack — no heap alloc for short IDs/labels.</div>
+        </div>
+        <div class="q">Need shared, immutable, reference-counted string?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag purple">Arc&lt;str&gt;</span>
+          <div class="note">Clone cheaply across threads. Great for interning.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OPTION -->
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--yellow)"></div>Option&lt;T&gt;</div>
+      <div class="tree-body">
+        <div class="q">Can a value be absent (nullable)?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag yellow">Option&lt;T&gt;</span>
+          <div class="note">Replaces null. Two variants: <strong>Some(value)</strong> or <strong>None</strong>.</div>
+        </div>
+        <div class="rule"></div>
+        <div class="q">How to unwrap safely?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <div class="note">• <strong>if let Some(x) = opt</strong> — most idiomatic<br>• <strong>opt.unwrap_or(default)</strong><br>• <strong>opt.map(|x| x + 1)</strong><br>• <strong>opt?</strong> — propagate None in fn returning Option</div>
+        </div>
+        <div class="code"><span class="kw">let</span> val: <span class="ty">Option</span>&lt;<span class="ty">i32</span>&gt; = <span class="ty">Some</span>(<span class="nb">42</span>);
+<span class="kw">let</span> n = val.unwrap_or(<span class="nb">0</span>);        <span class="cm">// 42</span>
+<span class="kw">let</span> n = val.map(|x| x * <span class="nb">2</span>);    <span class="cm">// Some(84)</span></div>
+        <div class="note" style="margin-top:.5rem">⚡ Never use <strong>.unwrap()</strong> in production — use <strong>?</strong> or <strong>unwrap_or_else</strong>.</div>
+      </div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--pink)"></div>Result&lt;T, E&gt;</div>
+      <div class="tree-body">
+        <div class="q">Can an operation fail with an error?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag pink">Result&lt;T, E&gt;</span>
+          <div class="note">Two variants: <strong>Ok(value)</strong> or <strong>Err(error)</strong>.</div>
+        </div>
+        <div class="rule"></div>
+        <div class="q">What error type to use?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <div class="note">
+            • One error type → custom <strong>enum MyError</strong><br>
+            • Multiple sources → <span class="tag pink" style="font-size:.62rem">Box&lt;dyn Error&gt;</span> or <span class="tag pink" style="font-size:.62rem">anyhow::Error</span><br>
+            • Library code → <span class="tag pink" style="font-size:.62rem">thiserror</span> derive
+          </div>
+        </div>
+        <div class="code"><span class="kw">fn</span> parse(s: &<span class="ty">str</span>) -&gt; <span class="ty">Result</span>&lt;<span class="ty">i32</span>, <span class="ty">ParseIntError</span>&gt; {
+    s.parse::&lt;<span class="ty">i32</span>&gt;()
+}
+<span class="kw">let</span> n = parse(<span class="st">"42"</span>)?; <span class="cm">// propagate error</span></div>
+      </div>
+    </div>
+
+    <!-- COMPOUND -->
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--purple)"></div>Compound Types</div>
+      <div class="tree-body">
+        <div class="q">Fixed group of heterogeneous values?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag purple">tuple (a, b, c)</span>
+          <div class="note">Up to ~12 elements. Access with <strong>.0 .1 .2</strong>. Great for returning multiple values.</div>
+          <div class="code"><span class="kw">let</span> pair: (<span class="ty">i32</span>, <span class="ty">bool</span>) = (<span class="nb">1</span>, <span class="kw">true</span>);</div>
+        </div>
+        <div class="q">Named fields, data grouping?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag rust">struct</span>
+          <div class="note">Prefer <strong>struct</strong> over tuples for clarity when ≥3 fields.</div>
+        </div>
+        <div class="q">One of several variants?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag cyan">enum</span>
+          <div class="note">Algebraic data type. Each variant can carry data.</div>
+        </div>
+        <div class="q">Fixed-size homogeneous sequence?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag green">[T; N]</span>
+          <div class="note">Stack-allocated array. Slice it as <strong>&[T]</strong> for functions.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NEVER / UNIT -->
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--muted)"></div>Special Types</div>
+      <div class="tree-body">
+        <div class="q">Function returns nothing meaningful?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag cyan">()</span>
+          <div class="note">The unit type. Default return of functions that don't return a value.</div>
+        </div>
+        <div class="q">Function never returns (panics / infinite loop)?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag pink">!</span>
+          <div class="note">The <em>never</em> type. Used by <strong>panic!()</strong>, <strong>loop{}</strong>, <strong>exit()</strong>.</div>
+        </div>
+        <div class="q">Type-erase a trait object (runtime dispatch)?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag purple">dyn Trait</span>
+          <div class="note">Always behind a pointer: <strong>&dyn Trait</strong> or <strong>Box&lt;dyn Trait&gt;</strong>.</div>
+        </div>
+        <div class="q">Statically dispatch generics?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag rust">impl Trait</span>
+          <div class="note">Zero-cost abstraction. Monomorphized at compile time.</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tree-grid -->
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  SECTION 2 — SMART POINTERS                           -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="smart" class="section">
+  <div class="section-title"><span class="icon">📦</span> Smart Pointer Decision Tree</div>
+  <p class="section-desc">Smart pointers add ownership, sharing, and mutation semantics on top of plain references. Navigate by your requirements.</p>
+
+  <div class="tree-grid">
+
+    <!-- MAIN FLOW -->
+    <div class="tree wide">
+      <div class="tree-header"><div class="dot" style="background:var(--rust)"></div>Master Smart Pointer Selector</div>
+      <div class="tree-body">
+        <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:1.2rem;">
+
+          <div>
+            <div class="q">Need single ownership, heap allocation?</div>
+            <div class="branch">
+              <div class="cond yes"></div>
+              <span class="tag rust">Box&lt;T&gt;</span>
+              <div class="note">The simplest smart pointer. Zero runtime cost. Use for: recursive types, trait objects, large stack values.</div>
+              <div class="code"><span class="kw">let</span> b: <span class="ty">Box</span>&lt;<span class="ty">i32</span>&gt; = <span class="ty">Box</span>::new(<span class="nb">5</span>);</div>
+            </div>
+            <div class="branch">
+              <div class="cond no"></div>
+              <div class="q">Need shared ownership (multiple owners)?</div>
+              <div class="branch">
+                <div class="cond yes"></div>
+                <div class="q">Single-threaded?</div>
+                <div class="branch">
+                  <div class="cond yes"></div>
+                  <span class="tag cyan">Rc&lt;T&gt;</span>
+                  <div class="note">Reference-counted. Cheap clone. NOT thread-safe.</div>
+                  <div class="code"><span class="kw">let</span> a = <span class="ty">Rc</span>::new(<span class="nb">5</span>);
+<span class="kw">let</span> b = <span class="ty">Rc</span>::clone(&amp;a);</div>
+                </div>
+                <div class="branch">
+                  <div class="cond no"></div>
+                  <span class="tag green">Arc&lt;T&gt;</span>
+                  <div class="note">Atomic ref-count. Thread-safe. Slightly more overhead than Rc.</div>
+                  <div class="code"><span class="kw">let</span> a = <span class="ty">Arc</span>::new(<span class="nb">5</span>);
+<span class="kw">let</span> b = <span class="ty">Arc</span>::clone(&amp;a);</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="q">Need interior mutability (mutate through &amp;T)?</div>
+            <div class="branch">
+              <div class="cond yes"></div>
+              <div class="q">Single-threaded?</div>
+              <div class="branch">
+                <div class="cond yes"></div>
+                <span class="tag yellow">Cell&lt;T&gt;</span>
+                <div class="note">For <strong>Copy</strong> types only. No borrow checking at runtime — just get/set.</div>
+                <br>
+                <span class="tag yellow">RefCell&lt;T&gt;</span>
+                <div class="note">Runtime borrow checks. Panics on violation. Use for non-Copy interior mutation.</div>
+                <div class="code"><span class="kw">let</span> r = <span class="ty">RefCell</span>::new(<span class="nb">5</span>);
+*r.borrow_mut() += <span class="nb">1</span>;</div>
+              </div>
+              <div class="branch">
+                <div class="cond no"></div>
+                <span class="tag pink">Mutex&lt;T&gt;</span>
+                <div class="note">Blocking mutual exclusion. Wrap in <strong>Arc</strong> to share.</div>
+                <br>
+                <span class="tag pink">RwLock&lt;T&gt;</span>
+                <div class="note">Multiple readers OR one writer. Better than Mutex for read-heavy.</div>
+                <br>
+                <span class="tag purple">Atomic*</span>
+                <div class="note">Lock-free primitives: <strong>AtomicBool, AtomicUsize</strong>, etc. For counters/flags.</div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="q">Combining shared + interior mutability?</div>
+            <div class="branch">
+              <div class="cond yes"></div>
+              <span class="tag cyan">Rc&lt;RefCell&lt;T&gt;&gt;</span>
+              <div class="note">Classic single-thread shared mutable pattern.</div>
+              <div class="code"><span class="kw">let</span> v = <span class="ty">Rc</span>::new(<span class="ty">RefCell</span>::new(vec![]));
+v.borrow_mut().push(<span class="nb">1</span>);</div>
+            </div>
+            <div class="branch" style="margin-top:.5rem">
+              <div class="cond maybe"></div>
+              <span class="tag green">Arc&lt;Mutex&lt;T&gt;&gt;</span>
+              <div class="note">Classic multi-thread shared mutable pattern.</div>
+              <div class="code"><span class="kw">let</span> v = <span class="ty">Arc</span>::new(<span class="ty">Mutex</span>::new(vec![]));
+<span class="kw">let</span> <span class="kw">mut</span> g = v.lock().unwrap();
+g.push(<span class="nb">1</span>);</div>
+            </div>
+
+            <div style="margin-top:1rem">
+              <div class="q">Need a weak / non-owning reference (break Rc cycles)?</div>
+              <div class="branch">
+                <div class="cond yes"></div>
+                <span class="tag purple">Weak&lt;T&gt;</span>
+                <div class="note">Downgraded from Rc/Arc. Must upgrade to access. Does not keep value alive.</div>
+                <div class="code"><span class="kw">let</span> weak = <span class="ty">Rc</span>::downgrade(&amp;strong);
+<span class="kw">if let</span> <span class="ty">Some</span>(val) = weak.upgrade() { .. }</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- COW -->
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--blue)"></div>Cow&lt;'a, B&gt; — Clone on Write</div>
+      <div class="tree-body">
+        <div class="q">Data might be borrowed OR owned depending on context?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag blue">Cow&lt;'a, B&gt;</span>
+          <div class="note">Holds either a <strong>&amp;B</strong> or an owned <strong>B::Owned</strong>. Clones only if mutation needed. Perfect for string processing.</div>
+          <div class="code"><span class="kw">use</span> std::borrow::<span class="ty">Cow</span>;
+<span class="kw">fn</span> ensure_upper(s: &<span class="ty">str</span>) -&gt; <span class="ty">Cow</span>&lt;<span class="ty">str</span>&gt; {
+    <span class="kw">if</span> s.chars().all(|c| c.is_uppercase()) {
+        <span class="ty">Cow</span>::Borrowed(s)  <span class="cm">// no alloc!</span>
+    } <span class="kw">else</span> {
+        <span class="ty">Cow</span>::Owned(s.to_uppercase())
+    }
+}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PIN -->
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--pink)"></div>Pin&lt;P&gt;</div>
+      <div class="tree-body">
+        <div class="q">Need to guarantee a value won't move in memory?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag pink">Pin&lt;Box&lt;T&gt;&gt;</span>
+          <div class="note">Required for <strong>async/await</strong> self-referential futures. Rarely needed manually — <strong>async fn</strong> handles this.</div>
+          <div class="code"><span class="cm">// In async trait objects:</span>
+<span class="ty">Pin</span>&lt;<span class="ty">Box</span>&lt;<span class="kw">dyn</span> <span class="ty">Future</span>&lt;Output=()&gt;&gt;&gt;</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  SECTION 3 — PASSING VALUES                           -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="pass" class="section">
+  <div class="section-title"><span class="icon">🔄</span> How to Pass a Variable</div>
+  <p class="section-desc">Ownership is the heart of Rust. Every time you pass a value you make a choice between moving, borrowing, or copying it.</p>
+
+  <div class="tree-grid">
+
+    <div class="tree wide">
+      <div class="tree-header"><div class="dot" style="background:var(--rust)"></div>Master Passing Selector</div>
+      <div class="tree-body">
+        <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1.2rem">
+
+          <div>
+            <div class="q">Does the callee need to <em>own</em> the value long-term?</div>
+            <div class="branch">
+              <div class="cond yes"></div>
+              <span class="tag rust">Move  fn f(val: T)</span>
+              <div class="note">Transfer ownership. Caller can no longer use the variable. Ideal for storing in structs, spawning threads.</div>
+              <div class="code"><span class="kw">fn</span> consume(s: <span class="ty">String</span>) { .. }
+consume(my_string); <span class="cm">// moved, can't use after</span></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="q">Callee only reads, caller keeps ownership?</div>
+            <div class="branch">
+              <div class="cond yes"></div>
+              <span class="tag cyan">Immutable borrow  fn f(val: &amp;T)</span>
+              <div class="note">Zero cost. Multiple borrows at once. Prefer <strong>&amp;str</strong> over <strong>&amp;String</strong>, <strong>&amp;[T]</strong> over <strong>&amp;Vec&lt;T&gt;</strong> — more flexible.</div>
+              <div class="code"><span class="kw">fn</span> read(s: &<span class="ty">str</span>) -&gt; <span class="ty">usize</span> { s.len() }
+read(&my_string);</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="q">Callee needs to <em>mutate</em> the value?</div>
+            <div class="branch">
+              <div class="cond yes"></div>
+              <span class="tag yellow">Mutable borrow  fn f(val: &amp;mut T)</span>
+              <div class="note">Only ONE mutable borrow at a time. Caller regains ownership after.</div>
+              <div class="code"><span class="kw">fn</span> add_one(n: &<span class="kw">mut</span> <span class="ty">i32</span>) { *n += <span class="nb">1</span>; }
+add_one(&<span class="kw">mut</span> x);</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="q">T is a small Copy type (i32, bool, f64, char…)?</div>
+            <div class="branch">
+              <div class="cond yes"></div>
+              <span class="tag green">Pass by value  fn f(val: T) where T: Copy</span>
+              <div class="note">Bitwise copy — no move semantics. Both caller and callee have the value.</div>
+              <div class="code"><span class="kw">fn</span> double(n: <span class="ty">i32</span>) -&gt; <span class="ty">i32</span> { n * <span class="nb">2</span> }
+<span class="kw">let</span> y = double(x); <span class="cm">// x still valid</span></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="q">Need clone because both sides must own?</div>
+            <div class="branch">
+              <div class="cond yes"></div>
+              <span class="tag purple">.clone()</span>
+              <div class="note">Deep copy. Use sparingly — it allocates. Prefer borrowing first. Implement <strong>Clone</strong> on your types.</div>
+              <div class="code"><span class="kw">let</span> s2 = s1.clone();
+use_both(s1, s2);</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="q">Returning a value from a function?</div>
+            <div class="branch">
+              <div class="cond yes"></div>
+              <span class="tag blue">Return owned  fn f() -&gt; T</span>
+              <div class="note">The compiler's RVO/NRVO often elides the copy. Prefer returning owned values over out-params.</div>
+            </div>
+            <div class="branch" style="margin-top:.5rem">
+              <div class="cond maybe"></div>
+              <span class="tag cyan">Return borrow  fn f&lt;'a&gt;(x: &amp;'a T) -&gt; &amp;'a T</span>
+              <div class="note">Only if borrow lives long enough. Lifetime must be tied to an input.</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- DEREF COERCIONS -->
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--blue)"></div>Deref Coercions</div>
+      <div class="tree-body">
+        <div class="note" style="margin-bottom:.5rem; color:var(--dim)">Rust auto-derefs in these chains — you don't need to write <strong>*</strong>:</div>
+        <table>
+          <tr><th>From</th><th>To</th></tr>
+          <tr><td>String</td><td>&amp;str</td></tr>
+          <tr><td>Vec&lt;T&gt;</td><td>&amp;[T]</td></tr>
+          <tr><td>Box&lt;T&gt;</td><td>&amp;T</td></tr>
+          <tr><td>Rc&lt;T&gt;</td><td>&amp;T</td></tr>
+          <tr><td>Arc&lt;T&gt;</td><td>&amp;T</td></tr>
+          <tr><td>PathBuf</td><td>&amp;Path</td></tr>
+        </table>
+        <div class="note" style="margin-top:.5rem">Accept <strong>&amp;str</strong> not <strong>&amp;String</strong> in fn params for maximum flexibility.</div>
+      </div>
+    </div>
+
+    <!-- MOVE INTO CLOSURE -->
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--purple)"></div>Closures &amp; Captures</div>
+      <div class="tree-body">
+        <div class="q">Closure uses variables from enclosing scope?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <div class="q">Closure outlives the scope (stored, spawned)?</div>
+          <div class="branch">
+            <div class="cond yes"></div>
+            <span class="tag rust">move || { .. }</span>
+            <div class="note">Forces move of all captured variables into the closure.</div>
+            <div class="code">thread::spawn(<span class="kw">move</span> || println!("{s}"));</div>
+          </div>
+          <div class="branch">
+            <div class="cond no"></div>
+            <div class="note">Default capture by borrow if possible, else by move. Rust infers the right trait:</div>
+            <table style="margin-top:.4rem">
+              <tr><th>Trait</th><th>Meaning</th></tr>
+              <tr><td>FnOnce</td><td>Called once, consumes captures</td></tr>
+              <tr><td>FnMut</td><td>Called multiple times, mutates captures</td></tr>
+              <tr><td>Fn</td><td>Called many times, immutable captures</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  SECTION 4 — LIFETIMES                                -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="lifetime" class="section">
+  <div class="section-title"><span class="icon">⏳</span> Lifetime Decision Tree</div>
+  <p class="section-desc">Lifetimes are Rust's compile-time proof that references don't outlive the data they point to. You rarely need to write them explicitly.</p>
+
+  <div class="tree-grid">
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--cyan)"></div>Do I Need to Write a Lifetime?</div>
+      <div class="tree-body">
+        <div class="q">Does your function return a reference?</div>
+        <div class="branch">
+          <div class="cond no"></div>
+          <span class="tag green">No lifetime needed ✓</span>
+          <div class="note">Lifetime elision covers all input-only reference functions.</div>
+        </div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <div class="q">Is there exactly ONE input reference (or &amp;self)?</div>
+          <div class="branch">
+            <div class="cond yes"></div>
+            <span class="tag green">Elision covers this ✓</span>
+            <div class="note">Compiler infers: output has the same lifetime as the single input.</div>
+            <div class="code"><span class="kw">fn</span> first(s: &<span class="ty">str</span>) -&gt; &<span class="ty">str</span> { &s[..1] }</div>
+          </div>
+          <div class="branch">
+            <div class="cond no"></div>
+            <span class="tag yellow">Write lifetime ✍</span>
+            <div class="note">Multiple input refs → compiler can't infer which one the output borrows from.</div>
+            <div class="code"><span class="kw">fn</span> longest&lt;<span class="ty">'a</span>&gt;(x: &<span class="ty">'a str</span>, y: &<span class="ty">'a str</span>) -&gt; &<span class="ty">'a str</span> {
+    <span class="kw">if</span> x.len() &gt; y.len() { x } <span class="kw">else</span> { y }
+}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--yellow)"></div>Lifetime Elision Rules</div>
+      <div class="tree-body">
+        <div class="note" style="color:var(--dim); margin-bottom:.6rem">Applied automatically in fn signatures:</div>
+        <div class="verdict">
+          <div class="label">Rule 1 — Input</div>
+          Each input reference gets its own unique lifetime.
+          <div class="code" style="margin-top:.3rem"><span class="cm">fn f(a: &T, b: &U)</span>  →  <span class="cm">fn f&lt;'a,'b&gt;(a: &'a T, b: &'b U)</span></div>
+        </div>
+        <div class="verdict" style="margin-top:.5rem">
+          <div class="label">Rule 2 — Single Input</div>
+          If exactly one input ref, output gets that lifetime.
+          <div class="code" style="margin-top:.3rem"><span class="cm">fn f(x: &T) -&gt; &U</span>  →  <span class="cm">fn f&lt;'a&gt;(x: &'a T) -&gt; &'a U</span></div>
+        </div>
+        <div class="verdict" style="margin-top:.5rem">
+          <div class="label">Rule 3 — &amp;self</div>
+          If method takes &amp;self or &amp;mut self, output gets self's lifetime.
+          <div class="code" style="margin-top:.3rem"><span class="cm">fn method(&self) -&gt; &T</span>  →  <span class="cm">output lives as long as self</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--rust)"></div>Struct with References?</div>
+      <div class="tree-body">
+        <div class="q">Does your struct hold a reference?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag rust">struct Foo&lt;'a&gt; { val: &amp;'a str }</span>
+          <div class="note">The struct can't outlive the reference it holds. Often a sign you should own the data instead.</div>
+          <div class="code"><span class="kw">struct</span> <span class="ty">Config</span>&lt;<span class="ty">'a</span>&gt; {
+    name: &<span class="ty">'a str</span>,
+}
+<span class="cm">// Config can't outlive the str it borrows</span></div>
+        </div>
+        <div class="verdict" style="margin-top:.75rem">
+          <div class="label">💡 Tip: Avoid Borrowing in Structs</div>
+          Usually better to store <span class="tag rust" style="font-size:.62rem">String</span> or <span class="tag rust" style="font-size:.62rem">Arc&lt;str&gt;</span> instead. Only borrow when the struct is very short-lived (e.g., a parser reading a buffer).
+        </div>
+      </div>
+    </div>
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--green)"></div>'static Lifetime</div>
+      <div class="tree-body">
+        <div class="q">Does the data live for the entire program?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag green">&amp;'static T</span>
+          <div class="note">String literals are <strong>'static</strong>. So are global constants. Thread::spawn requires <strong>'static</strong> because threads may outlive the calling scope.</div>
+          <div class="code"><span class="kw">let</span> s: &<span class="kw">'static</span> <span class="ty">str</span> = <span class="st">"hello"</span>; <span class="cm">// baked into binary</span>
+<span class="kw">static</span> <span class="ty">LIMIT</span>: <span class="ty">u32</span> = <span class="nb">100</span>;          <span class="cm">// 'static</span></div>
+        </div>
+        <div class="note" style="margin-top:.5rem; color:var(--pink)">⚠ <strong>T: 'static</strong> (bound) ≠ <strong>&amp;'static T</strong> (reference). The bound means T contains no non-static references — T can still be owned and dropped.</div>
+      </div>
+    </div>
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--purple)"></div>Higher-Ranked Trait Bounds (HRTB)</div>
+      <div class="tree-body">
+        <div class="q">Need a closure/trait to work for <em>any</em> lifetime?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag purple">for&lt;'a&gt; Fn(&amp;'a T) -&gt; &amp;'a U</span>
+          <div class="note">Used when a function accepts a closure that must work for any lifetime, not just one specific one.</div>
+          <div class="code"><span class="kw">fn</span> apply&lt;F&gt;(f: F, s: &<span class="ty">str</span>) -&gt; &<span class="ty">str</span>
+<span class="kw">where</span>
+    F: <span class="kw">for</span>&lt;<span class="ty">'a</span>&gt; <span class="ty">Fn</span>(&<span class="ty">'a str</span>) -&gt; &<span class="ty">'a str</span>,
+{ f(s) }</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  SECTION 5 — ERROR HANDLING                           -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="error" class="section">
+  <div class="section-title"><span class="icon">⚠️</span> Error Handling Decision Tree</div>
+  <p class="section-desc">Rust has no exceptions. Every error path is explicit. Here's how to handle them idiomatically.</p>
+
+  <div class="tree-grid">
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--pink)"></div>Which Error Strategy?</div>
+      <div class="tree-body">
+        <div class="q">Writing a library crate?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag pink">Custom error enum + thiserror</span>
+          <div class="note">Give callers specific, typed errors they can match on.</div>
+          <div class="code"><span class="kw">use</span> thiserror::Error;
+#[derive(<span class="ty">Error</span>, Debug)]
+<span class="kw">pub enum</span> <span class="ty">MyError</span> {
+    #[error(<span class="st">"io error: {0}"</span>)]
+    <span class="ty">Io</span>(#[from] std::io::<span class="ty">Error</span>),
+    #[error(<span class="st">"parse failed"</span>)]
+    <span class="ty">Parse</span>,
+}</div>
+        </div>
+        <div class="q">Writing application / binary code?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag rust">anyhow::Result&lt;T&gt;</span>
+          <div class="note">Ergonomic, adds context with <strong>.context()</strong>, <strong>?</strong>-compatible with anything.</div>
+          <div class="code"><span class="kw">use</span> anyhow::{<span class="ty">Context</span>, <span class="ty">Result</span>};
+<span class="kw">fn</span> run() -&gt; <span class="ty">Result</span>&lt;()&gt; {
+    <span class="kw">let</span> f = open(<span class="st">"x.txt"</span>)
+        .context(<span class="st">"opening config"</span>)?;
+    Ok(())
+}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--yellow)"></div>Propagating vs Handling</div>
+      <div class="tree-body">
+        <div class="q">Can the caller handle this error?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag yellow">Return Result / propagate with ?</span>
+          <div class="note"><strong>?</strong> converts to the function's error type (via <strong>From</strong>) and returns early on Err.</div>
+        </div>
+        <div class="q">Error is truly unrecoverable / programmer bug?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag pink">panic! / unwrap / expect</span>
+          <div class="note">Use <strong>expect("msg")</strong> > <strong>unwrap()</strong> for better diagnostics. Only in tests or truly impossible states.</div>
+        </div>
+        <div class="q">Need a default / fallback value?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag green">unwrap_or / unwrap_or_else / unwrap_or_default</span>
+        </div>
+        <div class="q">Need to log error but continue?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag cyan">if let Err(e) = result { log(e); }</span>
+          <div class="note">Or use <strong>.ok()</strong> to convert Result to Option and discard error.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--purple)"></div>Error Combinators Cheatsheet</div>
+      <div class="tree-body">
+        <table>
+          <tr><th>Method</th><th>Effect</th></tr>
+          <tr><td>.map(f)</td><td>Transform Ok value</td></tr>
+          <tr><td>.map_err(f)</td><td>Transform Err value</td></tr>
+          <tr><td>.and_then(f)</td><td>Chain Result-returning fn</td></tr>
+          <tr><td>.or_else(f)</td><td>Try alternative on Err</td></tr>
+          <tr><td>.unwrap_or(v)</td><td>Default on Err</td></tr>
+          <tr><td>.ok()</td><td>Result → Option (drops err)</td></tr>
+          <tr><td>.err()</td><td>Option of the error</td></tr>
+          <tr><td>?</td><td>Propagate (early return)</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  SECTION 6 — COLLECTIONS                              -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="collections" class="section">
+  <div class="section-title"><span class="icon">🗃</span> Collection Type Decision Tree</div>
+  <p class="section-desc">Choose the right data structure from std::collections and popular crates.</p>
+
+  <div class="tree-grid">
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--cyan)"></div>Sequence / List</div>
+      <div class="tree-body">
+        <div class="q">Dynamic, growable list?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag cyan">Vec&lt;T&gt;</span>
+          <div class="note">The go-to. Contiguous memory, cache-friendly, O(1) push/pop at end.</div>
+        </div>
+        <div class="q">Need efficient insertion/removal at both ends?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag yellow">VecDeque&lt;T&gt;</span>
+          <div class="note">Ring buffer. O(1) push/pop front & back. Use as a queue.</div>
+        </div>
+        <div class="q">Frequent insertion/removal in the middle?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag purple">LinkedList&lt;T&gt;</span>
+          <div class="note">Rarely the right choice — poor cache locality. Consider an index-based approach with Vec instead.</div>
+        </div>
+        <div class="q">Fixed size, known at compile time?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag green">[T; N]</span>
+          <div class="note">Stack allocated. Zero overhead. Slice with <strong>&amp;[T]</strong>.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--green)"></div>Map / Key-Value</div>
+      <div class="tree-body">
+        <div class="q">Need key → value lookup?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag green">HashMap&lt;K,V&gt;</span>
+          <div class="note">Unordered, O(1) avg. Uses SipHash by default. For small maps (&lt;20 keys), consider <strong>BTreeMap</strong> or a sorted Vec of pairs.</div>
+        </div>
+        <div class="q">Need sorted keys or range queries?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag yellow">BTreeMap&lt;K,V&gt;</span>
+          <div class="note">Ordered, O(log n). Keys must impl <strong>Ord</strong>.</div>
+        </div>
+        <div class="q">Need fast hashing (DoS not a concern)?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag rust">FxHashMap / AHashMap</span>
+          <div class="note">rustc-hash / ahash crates. 2–4× faster for integer keys.</div>
+        </div>
+        <div class="q">Immutable, compile-time map?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag purple">phf crate (perfect hash)</span>
+          <div class="note">Zero runtime allocation. O(1) lookup via a computed perfect hash.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--rust)"></div>Set / Unique Values</div>
+      <div class="tree-body">
+        <div class="q">Membership testing, deduplication?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag rust">HashSet&lt;T&gt;</span>
+          <div class="note">Backed by HashMap. O(1) insert/lookup.</div>
+        </div>
+        <div class="q">Sorted unique values?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag yellow">BTreeSet&lt;T&gt;</span>
+          <div class="note">Sorted iteration. T must impl <strong>Ord</strong>.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--pink)"></div>Priority / Sorted Queue</div>
+      <div class="tree-body">
+        <div class="q">Need max-heap (largest first)?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag pink">BinaryHeap&lt;T&gt;</span>
+          <div class="note">O(1) peek max, O(log n) push/pop.</div>
+        </div>
+        <div class="note" style="margin-top:.5rem">For min-heap, wrap in <strong>Reverse&lt;T&gt;</strong>:</div>
+        <div class="code"><span class="kw">use</span> std::cmp::<span class="ty">Reverse</span>;
+<span class="kw">let mut</span> min_heap: <span class="ty">BinaryHeap</span>&lt;<span class="ty">Reverse</span>&lt;<span class="ty">i32</span>&gt;&gt; = ...;</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  SECTION 7 — CONCURRENCY                              -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="concurrency" class="section">
+  <div class="section-title"><span class="icon">⚡</span> Concurrency Decision Tree</div>
+  <p class="section-desc">Rust's ownership prevents data races at compile time. Choose the right primitive for your threading model.</p>
+
+  <div class="tree-grid">
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--green)"></div>What Kind of Concurrency?</div>
+      <div class="tree-body">
+        <div class="q">CPU-bound work to parallelise?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag green">rayon</span>
+          <div class="note">Drop-in parallel iterators. Replace <strong>.iter()</strong> with <strong>.par_iter()</strong>.</div>
+          <div class="code">items.par_iter().map(|x| process(x)).collect::&lt;<span class="ty">Vec</span>&lt;_&gt;&gt;()</div>
+        </div>
+        <div class="q">I/O-bound async work?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag rust">tokio / async-std</span>
+          <div class="note">Use <strong>async fn</strong> and <strong>.await</strong>. Tokio is the dominant choice. async-std for simpler projects.</div>
+        </div>
+        <div class="q">Simple OS threads?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag cyan">std::thread::spawn</span>
+          <div class="note">Works great for a fixed pool of threads. Use <strong>move</strong> closures + <strong>Arc&lt;Mutex&lt;T&gt;&gt;</strong> to share state.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--yellow)"></div>Thread Communication</div>
+      <div class="tree-body">
+        <div class="q">One-way message passing between threads?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag yellow">std::sync::mpsc</span>
+          <div class="note">Multi-producer, single-consumer channel. Cheap and simple.</div>
+          <div class="code"><span class="kw">let</span> (tx, rx) = mpsc::channel();
+thread::spawn(<span class="kw">move</span> || tx.send(<span class="nb">42</span>).unwrap());
+<span class="kw">let</span> val = rx.recv().unwrap();</div>
+        </div>
+        <div class="q">Need broadcast / multi-consumer?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag purple">tokio::sync::broadcast</span>
+          <div class="note">Or <strong>flume</strong> crate for a faster mpmc channel.</div>
+        </div>
+        <div class="q">One-shot async notification?</div>
+        <div class="branch">
+          <div class="cond yes"></div>
+          <span class="tag cyan">tokio::sync::oneshot</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--purple)"></div>Shared State Synchronisation</div>
+      <div class="tree-body">
+        <table>
+          <tr><th>Need</th><th>Use</th></tr>
+          <tr><td>Exclusive write access</td><td><span class="tag pink" style="font-size:.63rem">Mutex&lt;T&gt;</span></td></tr>
+          <tr><td>Concurrent reads / rare writes</td><td><span class="tag pink" style="font-size:.63rem">RwLock&lt;T&gt;</span></td></tr>
+          <tr><td>Counter / flag (lock-free)</td><td><span class="tag purple" style="font-size:.63rem">AtomicUsize / AtomicBool</span></td></tr>
+          <tr><td>Wait for N threads</td><td><span class="tag cyan" style="font-size:.63rem">Barrier</span></td></tr>
+          <tr><td>One-time initialization</td><td><span class="tag yellow" style="font-size:.63rem">OnceLock / LazyLock</span></td></tr>
+          <tr><td>Thread-local storage</td><td><span class="tag green" style="font-size:.63rem">thread_local!</span></td></tr>
+        </table>
+        <div class="note" style="margin-top:.5rem">Always wrap in <strong>Arc</strong> to share across threads:
+<strong>Arc&lt;Mutex&lt;T&gt;&gt;</strong></div>
+      </div>
+    </div>
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--rust)"></div>Async Primitives (Tokio)</div>
+      <div class="tree-body">
+        <table>
+          <tr><th>Need</th><th>Use</th></tr>
+          <tr><td>Async exclusive lock</td><td><span class="tag rust" style="font-size:.63rem">tokio::sync::Mutex</span></td></tr>
+          <tr><td>Async semaphore</td><td><span class="tag rust" style="font-size:.63rem">tokio::sync::Semaphore</span></td></tr>
+          <tr><td>Notify/wake tasks</td><td><span class="tag cyan" style="font-size:.63rem">tokio::sync::Notify</span></td></tr>
+          <tr><td>Async channel (bounded)</td><td><span class="tag green" style="font-size:.63rem">tokio::sync::mpsc</span></td></tr>
+          <tr><td>Spawn a task</td><td><span class="tag yellow" style="font-size:.63rem">tokio::spawn(async { })</span></td></tr>
+          <tr><td>Join multiple futures</td><td><span class="tag purple" style="font-size:.63rem">tokio::join!(a, b, c)</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  SECTION 8 — QUICK REFERENCE TABLE                    -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="ref" class="section">
+  <div class="section-title"><span class="icon">📋</span> Quick Reference</div>
+  <p class="section-desc">One-page summary of all major types and their use cases.</p>
+
+  <div class="tree-grid">
+
+    <div class="tree wide">
+      <div class="tree-header"><div class="dot" style="background:var(--rust)"></div>All Types at a Glance</div>
+      <div class="tree-body">
+        <table>
+          <tr>
+            <th>Type</th><th>Category</th><th>Key Property</th><th>When to Use</th>
+          </tr>
+          <tr><td>i32 / u64 / f64</td><td>Primitive</td><td>Copy, stack</td><td>Default numeric types</td></tr>
+          <tr><td>bool / char</td><td>Primitive</td><td>Copy</td><td>Flags, Unicode codepoints</td></tr>
+          <tr><td>String</td><td>String</td><td>Owned, heap</td><td>Mutable / owned strings</td></tr>
+          <tr><td>&amp;str</td><td>String</td><td>Borrowed slice</td><td>Read-only string views, fn params</td></tr>
+          <tr><td>SmolStr</td><td>String</td><td>Inline ≤23B</td><td>Short IDs, identifiers, no-alloc</td></tr>
+          <tr><td>Option&lt;T&gt;</td><td>Enum</td><td>Some/None</td><td>Nullable values (replaces null)</td></tr>
+          <tr><td>Result&lt;T,E&gt;</td><td>Enum</td><td>Ok/Err</td><td>Fallible operations</td></tr>
+          <tr><td>Vec&lt;T&gt;</td><td>Collection</td><td>Dynamic array</td><td>Most sequence needs</td></tr>
+          <tr><td>HashMap&lt;K,V&gt;</td><td>Collection</td><td>O(1) lookup</td><td>Key-value storage</td></tr>
+          <tr><td>BTreeMap&lt;K,V&gt;</td><td>Collection</td><td>Sorted, O(log n)</td><td>Ordered maps, range queries</td></tr>
+          <tr><td>Box&lt;T&gt;</td><td>Smart Ptr</td><td>Single owner, heap</td><td>Recursive types, trait objects</td></tr>
+          <tr><td>Rc&lt;T&gt;</td><td>Smart Ptr</td><td>Shared, !Send</td><td>Single-thread shared ownership</td></tr>
+          <tr><td>Arc&lt;T&gt;</td><td>Smart Ptr</td><td>Shared, Send</td><td>Multi-thread shared ownership</td></tr>
+          <tr><td>RefCell&lt;T&gt;</td><td>Smart Ptr</td><td>Interior mut, !Send</td><td>Single-thread interior mutation</td></tr>
+          <tr><td>Mutex&lt;T&gt;</td><td>Sync</td><td>Blocking lock</td><td>Multi-thread exclusive access</td></tr>
+          <tr><td>RwLock&lt;T&gt;</td><td>Sync</td><td>Read/write lock</td><td>Many readers, rare writers</td></tr>
+          <tr><td>Atomic*</td><td>Sync</td><td>Lock-free</td><td>Counters, flags between threads</td></tr>
+          <tr><td>Cow&lt;'a,B&gt;</td><td>Smart Ptr</td><td>Borrow-or-own</td><td>Lazy clone / string processing</td></tr>
+          <tr><td>dyn Trait</td><td>Trait Obj</td><td>Dynamic dispatch</td><td>Heterogeneous collections, plugins</td></tr>
+          <tr><td>impl Trait</td><td>Generic</td><td>Static dispatch</td><td>Return-position opaque types</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--cyan)"></div>Ownership Cheatsheet</div>
+      <div class="tree-body">
+        <table>
+          <tr><th>Syntax</th><th>Meaning</th></tr>
+          <tr><td>fn f(x: T)</td><td>Move (takes ownership)</td></tr>
+          <tr><td>fn f(x: &amp;T)</td><td>Immutable borrow</td></tr>
+          <tr><td>fn f(x: &amp;mut T)</td><td>Mutable borrow</td></tr>
+          <tr><td>fn f(x: T) where T:Copy</td><td>Bitwise copy</td></tr>
+          <tr><td>x.clone()</td><td>Explicit deep copy</td></tr>
+          <tr><td>move || ..</td><td>Closure captures by move</td></tr>
+          <tr><td>let y = x;</td><td>Move (if !Copy)</td></tr>
+          <tr><td>let y = x;</td><td>Copy (if Copy)</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="tree">
+      <div class="tree-header"><div class="dot" style="background:var(--yellow)"></div>Golden Rules</div>
+      <div class="tree-body">
+        <div class="verdict">
+          <div class="label">1. Borrow before you own</div>
+          Prefer <strong>&amp;T</strong> and <strong>&amp;mut T</strong> params. Avoid cloning unless you need independent ownership.
+        </div>
+        <div class="verdict" style="margin-top:.5rem">
+          <div class="label">2. Prefer owned in structs</div>
+          Store <strong>String</strong> not <strong>&amp;str</strong>, <strong>Vec</strong> not <strong>&amp;[T]</strong> — avoids lifetime annotations.
+        </div>
+        <div class="verdict" style="margin-top:.5rem">
+          <div class="label">3. Use ? liberally</div>
+          Propagate errors with <strong>?</strong> rather than nested match blocks.
+        </div>
+        <div class="verdict" style="margin-top:.5rem">
+          <div class="label">4. Arc+Mutex for shared state</div>
+          <strong>Arc&lt;Mutex&lt;T&gt;&gt;</strong> is the safe default for multi-threaded shared mutable state.
+        </div>
+        <div class="verdict" style="margin-top:.5rem">
+          <div class="label">5. Lifetimes ≠ complicated</div>
+          You rarely write explicit lifetimes. Trust elision. Only annotate when the compiler asks.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  Rust Decision Tree Cheatbook · Types accurate as of Rust 2024 edition · Built for 🦀 Rustaceans
+</footer>
+
+<script>
+  function show(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.target.classList.add('active');
+  }
+</script>
+</body>
+</html>
